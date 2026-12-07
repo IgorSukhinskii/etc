@@ -16,6 +16,8 @@
         extra = [
           inputs.self.lib.privateVmHm
           inputs.self.homeManagerModules.local-llm
+          # SSH tunnel to T3 Code on DEV1, for the linked environment.
+          ./dev1-tunnel.nix
         ];
       })
     ];
