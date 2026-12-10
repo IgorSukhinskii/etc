@@ -40,6 +40,7 @@
       "hex"
       "tridactyl"
       "homebrew"
+      "proton-pass"
       "terminal"
       "ghostty-themes"
     ];

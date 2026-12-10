@@ -1,9 +1,17 @@
 { ... }:
 {
   flake.darwinModules.homebrew =
-    { ... }:
+    { lib, ... }:
     {
-      homebrew = {
+      # Formulae the daily brew-cask-update agent also upgrades. Casks are all
+      # upgraded; formulae only when listed here, because the j-x-z/tap ones
+      # (cocoa-way, waypipe-darwin) build from source and are kept as installed.
+      options.local.brewAutoUpgradeFormulae = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
+
+      config.homebrew = {
         enable = true;
         onActivation = {
           autoUpdate = false;
@@ -43,15 +51,20 @@
   flake.homeManagerModules.homebrew =
     {
       config,
+      osConfig,
       pkgs,
       lib,
       ...
     }:
     let
+      formulae = osConfig.local.brewAutoUpgradeFormulae or [ ];
       script = pkgs.writeShellScript "brew-cask-update" ''
         set -e
         /opt/homebrew/bin/brew update
         /opt/homebrew/bin/brew upgrade --cask
+        ${lib.optionalString (
+          formulae != [ ]
+        ) "/opt/homebrew/bin/brew upgrade --formula ${lib.escapeShellArgs formulae}"}
         /opt/homebrew/bin/brew cleanup
       '';
     in
