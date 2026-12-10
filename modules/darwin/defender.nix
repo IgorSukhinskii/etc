@@ -18,14 +18,20 @@
     in
     {
       system.activationScripts.postActivation.text = ''
+        # A failing mdatp (it can answer "Input/output error" while its daemon
+        # runs) must not abort activation: under set -e/pipefail it ended the
+        # script here, before home-manager activation, so HM changes were
+        # silently never applied.
         if [ ! -x /usr/local/bin/mdatp ]; then
           echo "[defender] mdatp not installed, skipping exclusion sync"
+        elif ! exclusions=$(/usr/local/bin/mdatp exclusion list 2>&1); then
+          echo "[defender] WARNING: mdatp exclusion list failed ($exclusions); skipping exclusion sync" >&2
         else
           echo "[defender] syncing exclusions"
           declared_folders=(${shellArray folders})
           declared_exts=(${shellArray extensions})
 
-          parsed=$(/usr/local/bin/mdatp exclusion list 2>/dev/null | /usr/bin/awk '
+          parsed=$(printf '%s\n' "$exclusions" | /usr/bin/awk '
             /^Excluded folder/    { mode="folder"; next }
             /^Excluded extension/ { mode="ext";    next }
             /^====/               { mode="" }
